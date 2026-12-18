@@ -1,0 +1,17 @@
+# 文件上传下载服务 - 依赖清单
+
+# Web 框架
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+
+# 表单/文件解析
+python-multipart>=0.0.6
+
+# 数据验证
+pydantic>=2.0.0
+
+# ---- 开发/测试依赖（可选）----
+# pytest>=7.0.0
+# pytest-asyncio>=0.21.0
+# httpx>=0.24.0
+# requests>=2.31.0

@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件上传下载服务</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .username {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #555;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-section, .download-section, .file-list-section, .help-section {
+            display: none;
+        }
+
+        .upload-section.active, .download-section.active, .file-list-section.active, .help-section.active {
+            display: block;
+        }
+
+        .help-content h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .help-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .help-item h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .help-item p {
+            color: #555;
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .help-item code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            color: #d63384;
+        }
+
+        .code-block {
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+
+        .code-block h4 {
+            color: #4ec9b0;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .code-block pre {
+            color: #d4d4d4;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .api-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .api-table th,
+        .api-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .api-table th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+
+        .api-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .api-table td:first-child {
+            font-family: 'Monaco', 'Menlo', monospace;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Upload Form */
+        .upload-form {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            transition: border-color 0.3s ease;
+        }
+
+        .upload-form.dragover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .upload-form:hover {
+            border-color: #667eea;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 16px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .upload-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 16px;
+        }
+
+        .file-input-label:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .upload-area {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+        }
+
+        /* File List */
+        .file-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .file-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+
+        .file-info {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .file-info-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Download Section */
+        .download-section {
+            padding: 20px;
+        }
+
+        .download-input {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .download-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .download-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid #51cf66;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .toast-icon {
+            font-size: 20px;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            border-color: #667eea;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination span {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin-top: 16px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #333;
+            font-size: 20px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close-modal:hover {
+            color: #333;
+        }
+
+        /* File Preview */
+        .file-preview {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .file-preview img {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            padding: 16px;
+            color: white;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .file-item-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .file-actions {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-top">
+                <h1>📁 文件上传下载服务</h1>
+                <div class="user-info" id="user-info" style="display: none;">
+                    <span class="username" id="username-display"></span>
+                    <button class="btn btn-secondary" onclick="logout()">退出登录</button>
+                </div>
+                <div class="login-btn" id="login-btn" style="display: none;">
+                    <a href="/login" class="btn btn-primary">登录</a>
+                </div>
+            </div>
+            <p>简单、快速、安全的文件管理工具</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('upload')">上传文件</button>
+            <button class="tab" onclick="switchTab('download')">下载文件</button>
+            <button class="tab" onclick="switchTab('list')">文件列表</button>
+            <button class="tab" onclick="switchTab('help')">使用说明</button>
+        </div>
+
+        <div class="content">
+            <!-- Upload Section -->
+            <div id="upload-section" class="upload-section active">
+                <div class="upload-form" id="upload-form">
+                    <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+                        📤 选择文件
+                    </button>
+                    <label class="file-input-label" for="file-input">
+                        或拖拽文件到此处
+                    </label>
+                    <input type="file" id="file-input" multiple>
+                    <div class="upload-area" id="upload-area">
+                        <p>支持拖拽上传，或点击按钮选择文件</p>
+                        <p style="font-size: 12px; color: #999; margin-top: 8px;">支持格式：所有类型 | 最大 100MB</p>
+                    </div>
+                    <div class="progress-container" id="progress-container" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="progress-text" id="progress-text">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Section -->
+            <div id="download-section" class="download-section">
+                <div class="download-section">
+                    <div class="download-input">
+                        <input type="text" id="file-id-input" placeholder="请输入文件 ID">
+                        <button class="btn btn-primary" onclick="downloadFile()">
+                            📥 下载文件
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Help Section -->
+            <div id="help-section" class="help-section">
+                <div class="help-content">
+                    <h2>📖 使用说明</h2>
+                    
+                    <div class="help-item">
+                        <h3>🔐 登录/注册</h3>
+                        <p>1. 点击首页右上角的登录按钮，或直接访问 <code>/login</code></p>
+                        <p>2. 输入用户名和密码登录</p>
+                        <p>3. 新用户需要先注册，注册时需要邀请码</p>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>📤 上传文件</h3>
+                        <p>1. 切换到「上传文件」标签页</p>
+                        <p>2. 点击「选择文件」按钮或拖拽文件到上传区域</p>
+                        <p>3. 支持多文件上传，单个文件最大 100MB</p>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>📥 下载文件</h3>
+                        <p>1. 切换到「下载文件」标签页</p>
+                        <p>2. 输入文件 ID 进行下载</p>
+                        <p>3. 或在「文件列表」中点击文件的下载按钮</p>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>📋 文件管理</h3>
+                        <p>1. 切换到「文件列表」标签页查看所有文件</p>
+                        <p>2. 可以查看文件详情、删除文件</p>
+                        <p>3. 支持分页浏览</p>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>💻 终端使用 curl 操作</h3>
+                        <div class="code-block">
+                            <h4>1. 登录获取 token</h4>
+                            <pre>curl -X POST http://localhost:8000/login \
+  -d "grant_type=password&username=your_username&password=your_password"</pre>
+                            
+                            <h4>2. 保存 token 到变量</h4>
+                            <pre>TOKEN=$(curl -s -X POST http://localhost:8000/login \
+  -d "grant_type=password&username=your_username&password=your_password" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")</pre>
+                            
+                            <h4>3. 上传文件</h4>
+                            <pre>curl -X POST http://localhost:8000/upload \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@/path/to/your/file.txt"</pre>
+                            
+                            <h4>4. 获取文件列表</h4>
+                            <pre>curl http://localhost:8000/files \
+  -H "Authorization: Bearer $TOKEN"</pre>
+                            
+                            <h4>5. 下载文件</h4>
+                            <pre>curl http://localhost:8000/download/your_username/file_id \
+  -H "Authorization: Bearer $TOKEN" \
+  -o downloaded_file.txt</pre>
+                            
+                            <h4>6. 删除文件</h4>
+                            <pre>curl -X DELETE http://localhost:8000/file/file_id \
+  -H "Authorization: Bearer $TOKEN"</pre>
+                            
+                            <h4>7. 退出登录</h4>
+                            <pre>curl -X POST http://localhost:8000/logout \
+  -H "Authorization: Bearer $TOKEN"</pre>
+                        </div>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>🔑 使用 Authorization 请求</h3>
+                        <div class="code-block">
+                            <h4>Authorization 请求格式</h4>
+                            <pre># 基本格式
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  http://localhost:8000/your_endpoint
+
+# 完整示例：上传文件
+curl -X POST http://localhost:8000/upload \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -F "file=@/path/to/your/file.txt"
+
+# 完整示例：获取文件列表
+curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  http://localhost:8000/files</pre>
+                            
+                            <h4>Token 管理</h4>
+                            <pre># 保存 token 到变量（推荐）
+export TOKEN="your_token_here"
+
+# 使用变量调用
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:8000/files
+
+# 直接调用（不推荐，安全性差）
+curl -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  http://localhost:8000/files</pre>
+                            
+                            <h4>快速脚本示例</h4>
+                            <pre>#!/bin/bash
+# 文件上传下载脚本
+
+API_URL="http://localhost:8000"
+
+# 登录
+login() {
+    curl -s -X POST "$API_URL/login" \
+        -d "grant_type=password&username=$1&password=$2" \
+        | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"
+}
+
+# 上传文件
+upload() {
+    curl -X POST "$API_URL/upload" \
+        -H "Authorization: Bearer $TOKEN" \
+        -F "file=@$1"
+}
+
+# 获取文件列表
+list() {
+    curl -H "$TOKEN" "$API_URL/files"
+}
+
+# 下载
+download() {
+    curl -OJ "$API_URL/download/$1/$2" -H "Authorization: Bearer $TOKEN"
+}</pre>
+                        </div>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>📡 FastAPI 接口调用</h3>
+                        <div class="code-block">
+                            <h4>FastAPI 自动文档</h4>
+                            <p>服务启动后，访问以下地址查看交互式 API 文档：</p>
+                            <pre># Swagger UI（推荐）
+http://localhost:8000/docs
+
+# ReDoc 文档
+http://localhost:8000/redoc
+
+# OpenAPI JSON
+http://localhost:8000/openapi.json</pre>
+                            
+                            <h4>使用 Python requests 调用</h4>
+                            <pre># 安装 requests
+pip install requests
+
+# 登录并获取 token
+import requests
+
+response = requests.post(
+    'http://localhost:8000/login',
+    data={
+        'grant_type': 'password',
+        'username': 'your_username',
+        'password': 'your_password'
+    }
+)
+token = response.json()['access_token']
+
+# 上传文件
+with open('your_file.txt', 'rb') as f:
+    response = requests.post(
+        'http://localhost:8000/upload',
+        headers={'Authorization': f'Bearer {token}'},
+        files={'file': ('test.txt', f, 'text/plain')}
+    )
+
+# 获取文件列表
+response = requests.get(
+    'http://localhost:8000/files',
+    headers={'Authorization': f'Bearer {token}'}
+)
+print(response.json())
+
+# 下载文件
+response = requests.get(
+    'http://localhost:8000/download/your_username/file_id',
+    headers={'Authorization': f'Bearer {token}'},
+    stream=True
+)
+with open('downloaded_file.txt', 'wb') as f:
+    for chunk in response.iter_content(chunk_size=8192):
+        f.write(chunk)
+
+# 删除文件
+response = requests.delete(
+    'http://localhost:8000/file/file_id',
+    headers={'Authorization': f'Bearer {token}'}
+)</pre>
+                            
+                            <h4>使用 HTTPie 调用（更简洁）</h4>
+                            <pre># 安装 httpie
+pip install httpie
+
+# 登录
+http POST :8000/login grant_type=password username=your_username password=your_password
+
+# 上传文件
+http -f POST :8000/upload "Authorization: Bearer $TOKEN" file@test.txt
+
+# 获取文件列表
+http GET :8000/files "Authorization: Bearer $TOKEN"
+
+# 下载文件
+http GET :8000/download/admin/file_id "Authorization: Bearer $TOKEN" --output downloaded.txt</pre>
+                        </div>
+                    </div>
+                    
+                    <div class="help-item">
+                        <h3>🔧 API 接口说明</h3>
+                        <table class="api-table">
+                            <tr>
+                                <th>方法</th>
+                                <th>路径</th>
+                                <th>说明</th>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td>/login</td>
+                                <td>用户登录</td>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td>/register</td>
+                                <td>用户注册</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td>/files</td>
+                                <td>获取文件列表</td>
+                            </tr>
+                            <tr>
+                                <td>POST</td>
+                                <td>/upload</td>
+                                <td>上传文件</td>
+                            </tr>
+                            <tr>
+                                <td>GET</td>
+                                <td>/download/{username}/{file_id}</td>
+                                <td>下载文件</td>
+                            </tr>
+                            <tr>
+                                <td>DELETE</td>
+                                <td>/file/{file_id}</td>
+                                <td>删除文件</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File List Section -->
+            <div id="list-section" class="file-list-section">
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-files">0</div>
+                        <div class="stat-label">总文件数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-size">0 MB</div>
+                        <div class="stat-label">总大小</div>
+                    </div>
+                </div>
+
+                <div class="file-list" id="file-list">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>暂无文件，请先上传文件</p>
+                    </div>
+                </div>
+
+                <div class="pagination" id="pagination" style="display: none;">
+                    <button onclick="loadFiles(1)">首页</button>
+                    <button onclick="prevPage()">上一页</button>
+                    <span id="page-info"></span>
+                    <button onclick="nextPage()">下一页</button>
+                    <button onclick="loadFiles(totalPages)">末页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toast-icon"></span>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="file-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">文件详情</h2>
+                <button class="close-modal" onclick="closeModal()">×</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL
+        const API_BASE_URL = window.location.origin;
+        let authToken = localStorage.getItem('authToken');
+        let currentUser = localStorage.getItem('currentUser');
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentFiles = [];
+
+        // Authentication
+        function login(username, password) {
+            const formData = new FormData();
+            formData.append('grant_type', 'password');
+            formData.append('username', username);
+            formData.append('password', password);
+            
+            fetch(`${API_BASE_URL}/login`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.access_token) {
+                    authToken = data.access_token;
+                    currentUser = username;
+                    localStorage.setItem('authToken', authToken);
+                    localStorage.setItem('currentUser', currentUser);
+                    showToast('登录成功！', 'success');
+                } else {
+                    showToast('登录失败，请检查用户名和密码', 'error');
+                }
+            })
+            .catch(error => {
+                showToast('登录失败：' + error.message, 'error');
+            });
+        }
+
+        async function logout() {
+            if (!authToken) {
+                window.location.href = '/login';
+                return;
+            }
+            
+            try {
+                await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+            } catch (e) {
+                // 忽略网络错误，继续清除本地状态
+            }
+            
+            authToken = null;
+            currentUser = null;
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('currentUser');
+            showToast('已退出登录', 'success');
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 500);
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.upload-section, .download-section, .file-list-section, .help-section').forEach(s => s.classList.remove('active'));
+            
+            if (tab === 'upload') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('upload-section').classList.add('active');
+            } else if (tab === 'download') {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('download-section').classList.add('active');
+            } else if (tab === 'list') {
+                document.querySelector('.tab:nth-child(3)').classList.add('active');
+                document.getElementById('list-section').classList.add('active');
+                loadFiles(currentPage);
+            } else if (tab === 'help') {
+                document.querySelector('.tab:nth-child(4)').classList.add('active');
+                document.getElementById('help-section').classList.add('active');
+            }
+        }
+
+        // File Upload
+        async function uploadFile(file, progressCallback) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `${API_BASE_URL}/upload`, true);
+            xhr.setRequestHeader('Authorization', 'Bearer ' + authToken);
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const percentComplete = (e.loaded / e.total) * 100;
+                    document.getElementById('progress-fill').style.width = percentComplete + '%';
+                    document.getElementById('progress-text').textContent = Math.round(percentComplete) + '%';
+                    if (progressCallback) progressCallback(percentComplete);
+                }
+            });
+
+            xhr.addEventListener('load', () => {
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    showToast('上传成功！', 'success');
+                    if (progressCallback) progressCallback(100);
+                    setTimeout(() => {
+                        document.getElementById('progress-container').style.display = 'none';
+                        document.getElementById('progress-fill').style.width = '0%';
+                        document.getElementById('progress-text').textContent = '0%';
+                    }, 1000);
+                    return response;
+                } else {
+                    showToast('上传失败：' + (xhr.responseText || '未知错误'), 'error');
+                }
+            });
+
+            xhr.addEventListener('error', () => {
+                showToast('上传失败，请检查网络连接', 'error');
+            });
+
+            xhr.send(formData);
+        }
+
+        async function handleFileUpload(files) {
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            const uploadedFiles = [];
+            const totalFiles = files.length;
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const progress = (i / totalFiles) * 100;
+                await uploadFile(file, (p) => {
+                    document.getElementById('progress-text').textContent = Math.round(progress + (p - progress)) + '%';
+                });
+                uploadedFiles.push({ index: i, file });
+            }
+
+            showToast(`成功上传 ${totalFiles} 个文件`, 'success');
+        }
+
+        // File Download
+        async function downloadFile() {
+            const fileId = document.getElementById('file-id-input').value.trim();
+            if (!fileId) {
+                showToast('请输入文件 ID', 'error');
+                return;
+            }
+
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            // 从当前用户上下文中获取当前用户信息
+            const currentUsername = localStorage.getItem('currentUser');
+            if (!currentUsername) {
+                showToast('当前用户信息丢失，请先重新登录', 'error');
+                return;
+            }
+
+            try {
+                // 下载文件需要 username 和 file_id 两个参数
+                const response = await fetch(`${API_BASE_URL}/download/${currentUsername}/${fileId}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    // 使用文件名而不是 file_id
+                    const fileDetail = currentFiles.find(f => f.id === fileId);
+                    a.download = fileDetail ? fileDetail.filename : fileId;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showToast('下载成功！', 'success');
+                } else {
+                    const text = await response.text();
+                    showToast('下载失败：' + (text || '未知错误'), 'error');
+                }
+            } catch (error) {
+                showToast('下载失败：' + error.message, 'error');
+            }
+        }
+
+        // File List
+        async function loadFiles(page = 1) {
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/files?page=${page}&page_size=20`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                const data = await response.json();
+                currentFiles = data.files;
+                currentPage = data.page;
+                totalPages = data.total;
+
+                renderFileList();
+            } catch (error) {
+                showToast('加载文件列表失败', 'error');
+            }
+        }
+
+        function renderFileList() {
+            const fileList = document.getElementById('file-list');
+            
+            if (currentFiles.length === 0) {
+                fileList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>暂无文件，请先上传文件</p>
+                    </div>
+                `;
+            } else {
+                fileList.innerHTML = currentFiles.map(file => `
+                    <div class="file-item" data-file-id="${file.id}">
+                        <div class="file-item-header">
+                            <div class="file-name" title="${file.filename}">${file.filename}</div>
+                            <div class="file-info">
+                                <div class="file-info-item">📅 ${formatDate(file.uploaded_at)}</div>
+                                <div class="file-info-item">📊 ${formatSize(file.size)}</div>
+                                <div class="file-info-item">👤 ${file.uploaded_by}</div>
+                            </div>
+                        </div>
+                        <div class="file-actions">
+                            <button class="btn btn-primary" onclick="downloadFileById('${file.id}')">📥 下载</button>
+                            <button class="btn btn-success" onclick="viewFileDetails('${file.id}')">👁️ 详情</button>
+                            <button class="btn btn-danger" onclick="deleteFile('${file.id}')">🗑️ 删除</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Update stats
+            document.getElementById('total-files').textContent = currentFiles.length;
+            const totalSize = currentFiles.reduce((sum, file) => sum + file.size, 0);
+            document.getElementById('total-size').textContent = formatSize(totalSize);
+
+            // Update pagination
+            const pagination = document.getElementById('pagination');
+            if (currentFiles.length > 0) {
+                pagination.style.display = 'flex';
+                document.getElementById('page-info').textContent = `${currentPage} / ${totalPages}`;
+            } else {
+                pagination.style.display = 'none';
+            }
+        }
+
+        async function downloadFileById(fileId) {
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            // 从当前用户上下文中获取当前用户信息
+            const currentUsername = localStorage.getItem('currentUser');
+            if (!currentUsername) {
+                showToast('当前用户信息丢失，请先重新登录', 'error');
+                return;
+            }
+
+            try {
+                // 下载文件需要 username 和 file_id 两个参数
+                const response = await fetch(`${API_BASE_URL}/download/${currentUsername}/${fileId}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    // 使用文件名而不是 file_id
+                    const selectedFile = currentFiles.find(f => f.id === fileId);
+                    a.download = selectedFile ? selectedFile.filename : fileId;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showToast('下载成功！', 'success');
+                } else {
+                    const text = await response.text();
+                    showToast('下载失败：' + (text || '未知错误'), 'error');
+                }
+            } catch (error) {
+                showToast('下载失败：' + error.message, 'error');
+            }
+        }
+
+        async function viewFileDetails(fileId) {
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/file/${fileId}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                const data = await response.json();
+                showFileModal(data);
+            } catch (error) {
+                showToast('加载文件详情失败', 'error');
+            }
+        }
+
+        function showFileModal(file) {
+            const modal = document.getElementById('file-modal');
+            const modalBody = document.getElementById('modal-body');
+
+            let previewHtml = '';
+            // 文件类型为 MIME 类型（如 image/png），需按前缀判断
+            if (file.type && file.type.startsWith('image')) {
+                // 图片预览需要通过带认证头的 fetch 获取 blob（普通 <img src> 无法携带 Authorization 头）
+                previewHtml = `<img id="file-preview-img" alt="${file.filename}" style="max-width: 100%; max-height: 300px; border-radius: 8px; display: none;">`;
+            }
+
+            modalBody.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div>
+                        <p><strong>文件 ID:</strong> ${file.id}</p>
+                        <p><strong>文件名:</strong> ${file.filename}</p>
+                        <p><strong>大小:</strong> ${formatSize(file.size)}</p>
+                        <p><strong>类型:</strong> ${file.type}</p>
+                        <p><strong>上传时间:</strong> ${formatDate(file.uploaded_at)}</p>
+                        <p><strong>上传者:</strong> ${file.uploaded_by}</p>
+                        <p><strong>MD5:</strong> ${file.hash}</p>
+                    </div>
+                    <div>
+                        <p><strong>下载链接:</strong> <a href="#" onclick="event.preventDefault(); downloadFileById('${file.id}'); return false;">点击下载</a></p>
+                        <p><strong>删除链接:</strong> <a href="#" onclick="event.preventDefault(); deleteFile('${file.id}'); return false;">点击删除</a></p>
+                    </div>
+                </div>
+                ${previewHtml}
+            `;
+
+            modal.classList.add('active');
+
+            // 异步加载图片预览（带认证头获取 blob）
+            if (file.type && file.type.startsWith('image')) {
+                loadImagePreview(file.id);
+            }
+        }
+
+        async function loadImagePreview(fileId) {
+            if (!authToken) {
+                return;
+            }
+
+            // 从当前用户上下文中获取当前用户信息
+            const currentUsername = localStorage.getItem('currentUser');
+            if (!currentUsername) {
+                return;
+            }
+
+            try {
+                // 下载需要 username 和 file_id 两个参数
+                const response = await fetch(`${API_BASE_URL}/download/${currentUsername}/${fileId}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const blob = await response.blob();
+                const img = document.getElementById('file-preview-img');
+                if (img) {
+                    img.src = URL.createObjectURL(blob);
+                    img.style.display = 'block';
+                }
+            } catch (error) {
+                // 预览加载失败时静默忽略（不影响详情展示）
+            }
+        }
+
+        async function deleteFile(fileId) {
+            if (!authToken) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            if (!confirm('确定要删除这个文件吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/file/${fileId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+
+                if (response.ok) {
+                    showToast('删除成功！', 'success');
+                    loadFiles(currentPage);
+                } else {
+                    const text = await response.text();
+                    showToast('删除失败：' + (text || '未知错误'), 'error');
+                }
+            } catch (error) {
+                showToast('删除失败：' + error.message, 'error');
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadFiles(currentPage);
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadFiles(currentPage);
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('file-modal').classList.remove('active');
+        }
+
+        // Format Functions
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastMessage = document.getElementById('toast-message');
+
+            toastIcon.textContent = type === 'success' ? '✅' : '❌';
+            toastMessage.textContent = message;
+            toast.className = `toast ${type} show`;
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Drag and Drop
+        const uploadForm = document.getElementById('upload-form');
+        const fileInput = document.getElementById('file-input');
+        const uploadArea = document.getElementById('upload-area');
+
+        uploadForm.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadForm.classList.add('dragover');
+        });
+
+        uploadForm.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadForm.classList.remove('dragover');
+        });
+
+        uploadForm.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadForm.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            handleFileUpload(files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const files = fileInput.files;
+            handleFileUpload(files);
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // 先根据当前登录状态渲染头部按钮
+            updateUserInfo();
+            // Check if already logged in
+            if (authToken) {
+                // 验证 token 是否有效
+                fetch(`${API_BASE_URL}/me`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                })
+                .then(response => {
+                    if (response.ok) {
+                        currentUser = localStorage.getItem('currentUser');
+                        updateUserInfo();
+                        // 默认显示文件列表
+                        switchTab('list');
+                    } else {
+                        // token 无效，清除登录状态
+                        localStorage.removeItem('authToken');
+                        localStorage.removeItem('currentUser');
+                        window.location.href = '/login';
+                    }
+                })
+                .catch(error => {
+                    // 网络错误，跳转到登录页
+                    localStorage.removeItem('authToken');
+                    localStorage.removeItem('currentUser');
+                    window.location.href = '/login';
+                });
+            } else {
+                // 未登录，不跳转，显示提示
+                showToast('请先登录', 'error');
+            }
+        });
+
+        // Update user info in header
+        function updateUserInfo() {
+            const userInfo = document.getElementById('user-info');
+            const usernameDisplay = document.getElementById('username-display');
+            const loginBtn = document.getElementById('login-btn');
+
+            if (authToken && currentUser) {
+                usernameDisplay.textContent = currentUser;
+                userInfo.style.display = 'flex';
+                loginBtn.style.display = 'none';
+            } else {
+                userInfo.style.display = 'none';
+                loginBtn.style.display = 'block';
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                // 调用后端登出接口
+                const response = await fetch(`${API_BASE_URL}/logout`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer ' + authToken
+                    }
+                });
+            } catch (error) {
+                // 忽略网络错误，继续清除本地状态
+            }
+
+            // 清除本地存储的 token
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('currentUser');
+            showToast('已退出登录', 'success');
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 500);
+        }
+        
+        // Close modal on outside click
+        document.getElementById('file-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'file-modal') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

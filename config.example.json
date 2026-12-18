@@ -1,0 +1,19 @@
+{
+  "register": {
+    "allow_registration": true,
+    "require_invite_code": true,
+    "invite_code": "FILE2024"
+  },
+  "upload": {
+    "max_file_size": 104857600,
+    "allowed_extensions": []
+  },
+  "system": {
+    "max_files_per_user": 1000,
+    "session_timeout": 86400
+  },
+  "storage": {
+    "data_dir": "",
+    "upload_dir": ""
+  }
+}
