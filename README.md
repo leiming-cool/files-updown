@@ -5,7 +5,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
-![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)
+[![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 
 files-updown 是一个**自包含的文件服务器**：上传、下载、在线预览、权限管理与用户管理一体，数据全部存储于本地（JSON 元数据 + 磁盘文件），不依赖外部数据库或对象存储。
 
@@ -256,6 +256,7 @@ files-updown/
 ├── requirements.txt         # 依赖清单
 ├── pyproject.toml           # 构建配置
 ├── README.md                # 本文件
+├── LICENSE                  # 开源协议（Apache 2.0）
 ├── .gitignore               # Git 忽略规则
 │
 ├── upload_tools/             # 核心包
@@ -356,7 +357,7 @@ server {
 
 ## 📄 开源协议
 
-本项目基于 **Apache License 2.0** 协议开源。
+本项目基于 **Apache License 2.0** 协议开源，详见 [LICENSE](LICENSE) 文件。
 
 ## 🙏 致谢
 
