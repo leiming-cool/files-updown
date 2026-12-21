@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Upload Tools 是一个**自包含的文件服务器**：上传、下载、在线预览、权限管理与用户管理一体，数据全部存储于本地（JSON 元数据 + 磁盘文件），不依赖外部数据库或对象存储。
+files-updown 是一个**自包含的文件服务器**：上传、下载、在线预览、权限管理与用户管理一体，数据全部存储于本地（JSON 元数据 + 磁盘文件），不依赖外部数据库或对象存储。
 
 ## ✨ 特性
 
@@ -250,7 +250,7 @@ pytest tests/test_users.py -v
 ## 🏗️ 项目结构
 
 ```
-upload_tools/
+files-updown/
 ├── run.py                  # 启动入口（创建 app + 运行 uvicorn）
 ├── config.example.json      # 配置模板
 ├── requirements.txt         # 依赖清单
@@ -314,15 +314,15 @@ python run.py --reload
 
 ```ini
 [Unit]
-Description=Upload Tools
+Description=files-updown
 After=network.target
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/opt/upload_tools
-Environment="UPLOAD_TOOLS_DATA_DIR=/var/lib/upload_tools"
-ExecStart=/opt/upload_tools/venv/bin/python run.py
+WorkingDirectory=/opt/files-updown
+Environment="UPLOAD_TOOLS_DATA_DIR=/var/lib/files-updown"
+ExecStart=/opt/files-updown/venv/bin/python run.py
 Restart=on-failure
 
 [Install]

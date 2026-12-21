@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 __version__ = "3.0.0"
-__author__ = "upload_tools contributors"
+__author__ = "files-updown contributors"
 __license__ = "MIT"
 
 from .app import create_app, app  # noqa: F401

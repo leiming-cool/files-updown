@@ -3,14 +3,14 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "upload-tools"
+name = "files-updown"
 version = "3.0.0"
 description = "基于 FastAPI 的文件上传下载管理 Web 服务"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"
 authors = [
-    {name = "upload_tools contributors"},
+    {name = "files-updown contributors"},
 ]
 keywords = ["fastapi", "file-upload", "file-download", "web-service", "admin"]
 classifiers = [
@@ -43,11 +43,11 @@ dev = [
 ]
 
 [project.scripts]
-upload-tools = "upload_tools.app:main"
+files-updown = "upload_tools.app:main"
 
 [project.urls]
-Homepage = "https://github.com/your-org/upload-tools"
-Repository = "https://github.com/your-org/upload-tools"
+Homepage = "https://github.com/leiming-cool/files-updown"
+Repository = "https://github.com/leiming-cool/files-updown"
 
 [tool.setuptools.packages.find]
 where = ["."]

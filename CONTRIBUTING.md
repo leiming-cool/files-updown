@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你对 Upload Tools 的关注！本文档描述了参与本项目的流程和约定。
+感谢你对 files-updown 的关注！本文档描述了参与本项目的流程和约定。
 
 ## 如何贡献
 
@@ -24,8 +24,8 @@
 1. **Fork 本仓库**，并 clone 到本地
 
    ```bash
-   git clone https://github.com/<your-username>/upload_tools.git
-   cd upload_tools
+   git clone https://github.com/<your-username>/files-updown.git
+   cd files-updown
    ```
 
 2. **创建特性分支**（从 `main` 分支切出）
