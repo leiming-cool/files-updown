@@ -6,7 +6,7 @@ from __future__ import annotations
 
 __version__ = "3.0.0"
 __author__ = "files-updown contributors"
-__license__ = "MIT"
+__license__ = "Apache-2.0"
 
 from .app import create_app, app  # noqa: F401
 
